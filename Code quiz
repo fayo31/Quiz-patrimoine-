@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Quiz Patrimoine DIFFICILE - Secondaire 2</title>
+    <style>
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #922B21 0%, #C0392B 100%);
+            min-height: 100vh; margin: 0; padding: 20px;
+        }
+        .container { max-width: 800px; margin: 0 auto; }
+        .reset-floating {
+            position: fixed; top: 15px; right: 15px; background: #1a1a1a; color: white;
+            border: none; width: 50px; height: 50px; border-radius: 50%; font-size: 1.5em;
+            cursor: pointer; box-shadow: 0 4px 15px rgba(0,0,0,0.4); z-index: 1000;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .reset-floating:active { transform: scale(0.9); }
+        .start-screen {
+            background: white; border-radius: 20px; padding: 40px; text-align: center;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+        }
+        .difficulty-badge {
+            background: #C0392B; color: white; padding: 8px 20px; border-radius: 20px;
+            font-size: 0.9em; font-weight: bold; display: inline-block; margin-bottom: 15px;
+        }
+        .start-screen h1 { color: #922B21; font-size: 2.5em; margin-bottom: 10px; }
+        .start-screen p { color: #666; font-size: 1.1em; margin-bottom: 15px; }
+        .warning-box {
+            background: #fef9e7; border: 2px solid #f39c12; border-radius: 15px;
+            padding: 15px; margin: 20px 0; text-align: left;
+        }
+        .warning-box strong { color: #d35400; }
+        .start-btn {
+            background: linear-gradient(135deg, #922B21, #C0392B); color: white; border: none;
+            padding: 20px 60px; font-size: 1.5em; border-radius: 50px; cursor: pointer;
+            box-shadow: 0 5px 20px rgba(146,43,33,0.4); transition: transform 0.2s;
+        }
+        .start-btn:active { transform: scale(0.95); }
+        .history-section { margin-top: 30px; padding-top: 20px; border-top: 2px solid #eee; }
+        .history-title { color: #922B21; font-size: 1.3em; margin-bottom: 15px; }
+        .history-list { max-height: 200px; overflow-y: auto; }
+        .history-item {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 12px 15px; background: #f8f9fa; border-radius: 10px; margin-bottom: 8px;
+        }
+        .history-item .attempt-num { font-weight: bold; color: #922B21; }
+        .history-item .attempt-score { font-size: 1.2em; font-weight: bold; }
+        .history-item .attempt-score.good { color: #27ae60; }
+        .history-item .attempt-score.medium { color: #f39c12; }
+        .history-item .attempt-score.bad { color: #e74c3c; }
+        .history-stats {
+            display: flex; justify-content: space-around; margin-top: 15px; padding: 15px;
+            background: #922B21; border-radius: 15px; color: white;
+        }
+        .stat-box { text-align: center; }
+        .stat-number { font-size: 1.8em; font-weight: bold; }
+        .stat-label { font-size: 0.9em; opacity: 0.9; }
+        .clear-history-btn {
+            background: #333; color: white; border: none; padding: 10px 25px;
+            border-radius: 25px; cursor: pointer; margin-top: 15px; font-size: 1em;
+        }
+        .quiz-screen { display: none; }
+        .progress-bar {
+            background: rgba(255,255,255,0.3); border-radius: 10px; height: 12px;
+            margin-bottom: 20px; overflow: hidden;
+        }
+        .progress-fill {
+            background: #f39c12; height: 100%; width: 0%; transition: width 0.3s ease;
+        }
+        .stats {
+            display: flex; justify-content: space-between; color: white; font-size: 1.1em;
+            margin-bottom: 20px; flex-wrap: wrap; gap: 10px;
+        }
+        .score-display { background: rgba(255,255,255,0.2); padding: 8px 20px; border-radius: 20px; }
+        .score-display.correct { background: rgba(39,174,96,0.5); }
+        .score-display.incorrect { background: rgba(231,76,60,0.5); }
+        .question-card {
+            background: white; border-radius: 20px; padding: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3); margin-bottom: 20px;
+        }
+        .question-type {
+            background: #922B21; color: white; padding: 5px 15px; border-radius: 15px;
+            font-size: 0.85em; display: inline-block; margin-bottom: 10px;
+        }
+        .question-number { color: #922B21; font-size: 1em; font-weight: bold; margin-bottom: 10px; }
+        .question-text {
+            color: #2c3e50; font-size: 1.3em; font-weight: 600; line-height: 1.4; margin-bottom: 25px;
+        }
+        .options { display: flex; flex-direction: column; gap: 12px; }
+        .option-btn {
+            background: #f8f9fa; border: 3px solid #e9ecef; border-radius: 15px;
+            padding: 18px 20px; font-size: 1.1em; text-align: left; cursor: pointer;
+            transition: all 0.2s; display: flex; align-items: flex-start;
+        }
+        .option-btn:active { transform: scale(0.98); }
+        .option-btn .letter {
+            background: #922B21; color: white; width: 36px; height: 36px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center; font-weight: bold;
+            margin-right: 15px; flex-shrink: 0;
+        }
+        .option-btn.correct { background: #d4edda; border-color: #28a745; }
+        .option-btn.correct .letter { background: #28a745; }
+        .option-btn.incorrect { background: #f8d7da; border-color: #dc3545; }
+        .option-btn.incorrect .letter { background: #dc3545; }
+        .option-btn.disabled { pointer-events: none; opacity: 0.7; }
+        .feedback {
+            display: none; padding: 20px; border-radius: 15px; margin-top: 20px;
+            font-size: 1.05em; line-height: 1.5;
+        }
+        .feedback.correct { background: #d4edda; color: #155724; display: block; }
+        .feedback.incorrect { background: #f8d7da; color: #721c24; display: block; }
+        .next-btn {
+            background: linear-gradient(135deg, #922B21, #C0392B); color: white; border: none;
+            padding: 18px 40px; font-size: 1.3em; border-radius: 50px; cursor: pointer;
+            width: 100%; margin-top: 20px; display: none;
+            box-shadow: 0 5px 20px rgba(146,43,33,0.4);
+        }
+        .next-btn:active { transform: scale(0.98); }
+        .results-screen {
+            display: none; background: white; border-radius: 20px; padding: 40px;
+            text-align: center; box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+        }
+        .results-icon { font-size: 80px; margin-bottom: 20px; }
+        .results-title { font-size: 2em; color: #2c3e50; margin-bottom: 10px; }
+        .results-score { font-size: 4em; font-weight: bold; color: #922B21; margin: 20px 0; }
+        .results-message { font-size: 1.3em; color: #666; margin-bottom: 30px; }
+        .results-breakdown { display: flex; justify-content: center; gap: 40px; margin-bottom: 30px; }
+        .breakdown-item { text-align: center; padding: 20px 30px; background: #f8f9fa; border-radius: 15px; }
+        .breakdown-number { font-size: 3em; font-weight: bold; }
+        .breakdown-number.correct { color: #28a745; }
+        .breakdown-number.incorrect { color: #dc3545; }
+        .breakdown-label { color: #666; font-size: 1em; margin-top: 5px; }
+        .button-group { display: flex; flex-direction: column; gap: 15px; max-width: 350px; margin: 0 auto; }
+        .restart-btn {
+            background: linear-gradient(135deg, #27ae60, #2ecc71); color: white; border: none;
+            padding: 18px 50px; font-size: 1.3em; border-radius: 50px; cursor: pointer;
+            box-shadow: 0 5px 20px rgba(39,174,96,0.4);
+        }
+        .restart-btn:active { transform: scale(0.95); }
+        .review-btn {
+            background: #f8f9fa; color: #922B21; border: 3px solid #922B21;
+            padding: 15px 40px; font-size: 1.1em; border-radius: 50px; cursor: pointer;
+        }
+        .home-btn {
+            background: #6c757d; color: white; border: none; padding: 15px 40px;
+            font-size: 1.1em; border-radius: 50px; cursor: pointer;
+        }
+        .review-screen { display: none; }
+        .review-header { color: white; text-align: center; margin-bottom: 20px; }
+        .review-summary {
+            background: white; border-radius: 15px; padding: 20px; margin-bottom: 20px;
+            display: flex; justify-content: space-around; text-align: center;
+        }
+        .review-summary .summary-item { font-size: 1.2em; }
+        .review-summary .summary-number { font-size: 2em; font-weight: bold; }
+        .review-summary .summary-number.green { color: #27ae60; }
+        .review-summary .summary-number.red { color: #e74c3c; }
+        .review-card {
+            background: white; border-radius: 15px; padding: 20px; margin-bottom: 15px; border-left: 5px solid;
+        }
+        .review-card.correct { border-color: #28a745; }
+        .review-card.incorrect { border-color: #dc3545; }
+        .review-question { font-weight: bold; margin-bottom: 10px; color: #2c3e50; }
+        .review-answer { color: #666; }
+        .review-answer strong { color: #28a745; }
+        .review-explanation { margin-top: 10px; padding-top: 10px; border-top: 1px solid #eee; font-size: 0.95em; color: #555; }
+        .back-btn {
+            background: white; color: #922B21; border: none; padding: 15px 40px;
+            font-size: 1.2em; border-radius: 50px; cursor: pointer; display: block; margin: 20px auto;
+        }
+        .modal-overlay {
+            display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.6); z-index: 2000; align-items: center; justify-content: center;
+        }
+        .modal-overlay.active { display: flex; }
+        .modal-box {
+            background: white; border-radius: 20px; padding: 30px; text-align: center;
+            max-width: 350px; margin: 20px;
+        }
+        .modal-icon { font-size: 50px; margin-bottom: 15px; }
+        .modal-title { font-size: 1.4em; font-weight: bold; color: #2c3e50; margin-bottom: 10px; }
+        .modal-text { color: #666; margin-bottom: 25px; }
+        .modal-buttons { display: flex; gap: 15px; justify-content: center; }
+        .modal-btn { padding: 12px 30px; border-radius: 25px; font-size: 1.1em; cursor: pointer; border: none; }
+        .modal-btn.cancel { background: #e9ecef; color: #495057; }
+        .modal-btn.confirm { background: #922B21; color: white; }
+    </style>
+</head>
+<body>
+    <button class="reset-floating" onclick="showResetConfirm()" title="Recommencer">🔄</button>
+
+```
+<div class="modal-overlay" id="resetModal">
+    <div class="modal-box">
+        <div class="modal-icon">🔄</div>
+        <div class="modal-title">Recommencer le quiz?</div>
+        <div class="modal-text">Ta progression actuelle sera perdue.</div>
+        <div class="modal-buttons">
+            <button class="modal-btn cancel" onclick="hideResetConfirm()">Annuler</button>
+            <button class="modal-btn confirm" onclick="confirmReset()">Recommencer</button>
+        </div>
+    </div>
+</div>
+
+<div class="container">
+    <div class="start-screen" id="startScreen">
+        <div class="difficulty-badge">🔥 VERSION DIFFICILE</div>
+        <h1>📚 Quiz Patrimoine</h1>
+        <p>Territoire et Patrimoine — Secondaire 2</p>
+        <p><strong>30 questions</strong> • Analyse et réflexion • ~45 min</p>
+        
+        <div class="warning-box">
+            <strong>⚠️ Attention :</strong> Ce quiz contient des questions pièges, des mises en situation et des questions d'analyse. Les questions ET les choix de réponses sont mélangés à chaque essai!
+        </div>
+        
+        <button class="start-btn" onclick="startQuiz()">Commencer le défi 🎯</button>
+        
+        <div class="history-section" id="historySection" style="display: none;">
+            <div class="history-title">📊 Historique des tentatives</div>
+            <div class="history-list" id="historyList"></div>
+            <div class="history-stats" id="historyStats"></div>
+            <button class="clear-history-btn" onclick="clearHistory()">🗑️ Effacer l'historique</button>
+        </div>
+    </div>
+    
+    <div class="quiz-screen" id="quizScreen">
+        <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+        <div class="stats">
+            <span id="questionCounter">Question 1/30</span>
+            <span class="score-display correct">✅ <span id="correctDisplay">0</span></span>
+            <span class="score-display incorrect">❌ <span id="incorrectDisplay">0</span></span>
+        </div>
+        <div class="question-card">
+            <div class="question-type" id="questionType"></div>
+            <div class="question-number" id="questionNumber"></div>
+            <div class="question-text" id="questionText"></div>
+            <div class="options" id="optionsContainer"></div>
+            <div class="feedback" id="feedback"></div>
+            <button class="next-btn" id="nextBtn" onclick="nextQuestion()">Question suivante →</button>
+        </div>
+    </div>
+    
+    <div class="results-screen" id="resultsScreen">
+        <div class="results-icon" id="resultsIcon"></div>
+        <div class="results-title">Quiz terminé!</div>
+        <div class="results-score" id="finalScore"></div>
+        <div class="results-message" id="resultsMessage"></div>
+        <div class="results-breakdown">
+            <div class="breakdown-item">
+                <div class="breakdown-number correct" id="correctCount">0</div>
+                <div class="breakdown-label">✅ Bonnes réponses</div>
+            </div>
+            <div class="breakdown-item">
+                <div class="breakdown-number incorrect" id="incorrectCount">0</div>
+                <div class="breakdown-label">❌ Erreurs</div>
+            </div>
+        </div>
+        <div class="button-group">
+            <button class="restart-btn" onclick="restartQuiz()">🔄 Recommencer le quiz</button>
+            <button class="review-btn" onclick="showReview()">📋 Voir les réponses</button>
+            <button class="home-btn" onclick="goHome()">🏠 Retour à l'accueil</button>
+        </div>
+    </div>
+    
+    <div class="review-screen" id="reviewScreen">
+        <div class="review-header"><h2>📋 Révision des réponses</h2></div>
+        <div class="review-summary" id="reviewSummary"></div>
+        <div id="reviewContainer"></div>
+        <button class="back-btn" onclick="hideReview()">← Retour aux résultats</button>
+    </div>
+</div>
+
+<script>
+    // BANQUE DE 30 QUESTIONS - Les réponses sont variées (pas toujours C!)
+    const questionBank = [
+        { type: "🎯 Piège", q: "La conservation et la restauration sont exactement la même chose.", 
+          options: ["Vrai, les deux protègent le patrimoine", "Faux, la conservation protège, la restauration remet à l'état d'origine", "Vrai, ce sont des synonymes", "Faux, la restauration détruit le patrimoine"], 
+          correctIndex: 1, explanation: "Conservation = protéger contre la détérioration. Restauration = remettre proche de l'état d'origine. Ce sont deux actions différentes!" },
+        
+        { type: "🎯 Piège", q: "Le Château Frontenac est un exemple de CHANGEMENT dans le patrimoine.", 
+          options: ["Vrai, car c'est devenu un symbole touristique", "Vrai, car il a été rénové plusieurs fois", "Faux, car il est resté un hôtel depuis sa construction", "Faux, car il n'existe plus"], 
+          correctIndex: 2, explanation: "Le Château Frontenac est un exemple de CONTINUITÉ. Il était un hôtel à l'origine et l'est toujours aujourd'hui." },
+        
+        { type: "🎯 Piège", q: "L'érosion est une menace HUMAINE au patrimoine.", 
+          options: ["Vrai, car les humains causent l'érosion", "Faux, c'est une menace naturelle", "Vrai, car c'est lié à la pollution", "Faux, l'érosion n'affecte pas le patrimoine"], 
+          correctIndex: 1, explanation: "L'érosion est causée par le vent, l'eau et le temps — c'est un phénomène NATUREL, pas humain." },
+        
+        { type: "🎯 Piège", q: "Un parc national comme les chutes Niagara est un patrimoine culturel.", 
+          options: ["Vrai, car les touristes le visitent", "Faux, c'est un patrimoine naturel", "Vrai, car il est protégé par des lois", "Faux, ce n'est pas du patrimoine"], 
+          correctIndex: 1, explanation: "Patrimoine NATUREL = créé par la nature. Les chutes Niagara sont créées par la nature, donc c'est du patrimoine naturel." },
+        
+        { type: "🎯 Piège", q: "Si une église devient un musée, c'est un exemple de continuité.", 
+          options: ["Vrai, car le bâtiment existe toujours", "Faux, c'est un exemple de changement", "Vrai, car c'est toujours un lieu public", "Faux, c'est de la restauration"], 
+          correctIndex: 1, explanation: "La FONCTION a changé (église → musée), donc c'est un CHANGEMENT, pas une continuité." },
+        
+        { type: "📝 Situation", q: "Une ville veut construire un centre commercial sur le site d'un vieux fort militaire. Un groupe de citoyens s'y oppose. Ce conflit illustre:", 
+          options: ["La différence entre patrimoine culturel et naturel", "L'opposition entre progrès et conservation", "Le rôle de l'UNESCO", "Les menaces naturelles au patrimoine"], 
+          correctIndex: 1, explanation: "C'est le conflit entre ceux qui veulent le PROGRÈS (centre commercial) et ceux qui veulent la CONSERVATION (garder le fort)." },
+        
+        { type: "📝 Situation", q: "Québec reçoit 5 millions de touristes par année. Les trottoirs du Vieux-Québec s'usent rapidement. Ceci est:", 
+          options: ["Un effet positif du tourisme", "Une menace naturelle", "Un effet négatif du tourisme", "Un exemple de restauration"], 
+          correctIndex: 2, explanation: "L'usure causée par trop de visiteurs est un effet NÉGATIF du tourisme. C'est de la dégradation par surfréquentation." },
+        
+        { type: "📝 Situation", q: "Grâce aux revenus du tourisme, la ville de Québec peut réparer les murs des fortifications. Ceci illustre:", 
+          options: ["Une menace au patrimoine", "Un changement de fonction", "Un effet positif du tourisme", "Le rôle de l'UNESCO"], 
+          correctIndex: 2, explanation: "Le tourisme génère des revenus qui permettent de FINANCER la protection du patrimoine. C'est un effet POSITIF." },
+        
+        { type: "📝 Situation", q: "Un tremblement de terre endommage un monument historique. Pour le réparer et le remettre comme avant, on fait:", 
+          options: ["De la conservation", "Du changement", "De la restauration", "De la modernisation"], 
+          correctIndex: 2, explanation: "RESTAURATION = remettre un site proche de son état D'ORIGINE. Réparer pour que ça ressemble à avant, c'est de la restauration." },
+        
+        { type: "📝 Situation", q: "Une famille habite dans la même maison ancestrale depuis 150 ans sans changer sa fonction. C'est un exemple de:", 
+          options: ["Changement", "Continuité", "Restauration", "Conservation"], 
+          correctIndex: 1, explanation: "La maison garde la MÊME FONCTION (résidence) depuis 150 ans. C'est l'exemple parfait de CONTINUITÉ." },
+        
+        { type: "🔍 Analyse", q: "Pourquoi la Citadelle de Québec représente-t-elle à la fois un CHANGEMENT et une CONSERVATION?", 
+          options: ["Car elle a été détruite puis reconstruite", "Car elle est gérée par l'UNESCO", "Car sa fonction a changé (militaire → musée) mais le bâtiment est préservé", "Car elle attire des touristes"], 
+          correctIndex: 2, explanation: "CHANGEMENT = la fonction a changé (militaire → musée). CONSERVATION = le bâtiment est préservé et protégé." },
+        
+        { type: "🔍 Analyse", q: "Un site patrimonial doit répondre à 4 critères. Lequel n'en fait PAS partie?", 
+          options: ["Valeur historique", "Caractère unique", "Valeur économique", "Valeur esthétique"], 
+          correctIndex: 2, explanation: "Les 4 critères sont: Culturel, Esthétique, Historique, Unique. La valeur ÉCONOMIQUE n'est PAS un critère." },
+        
+        { type: "🔍 Analyse", q: "Quelle est la PRINCIPALE différence entre la Haute-Ville et la Basse-Ville de Québec?", 
+          options: ["La Haute-Ville est plus récente", "Elles sont séparées par le fleuve Saint-Laurent", "La Haute-Ville est sur la falaise, la Basse-Ville au bord du fleuve", "La Basse-Ville est protégée par l'UNESCO, pas la Haute-Ville"], 
+          correctIndex: 2, explanation: "La Haute-Ville est sur la falaise (Cap-Diamant), plus élevée. La Basse-Ville est en bas, près du fleuve." },
+        
+        { type: "🔍 Analyse", q: "Pourquoi dit-on que le tourisme a un effet \"double\" sur le patrimoine?", 
+          options: ["Car il attire des visiteurs de deux continents", "Car il peut être à la fois positif (financement) et négatif (usure)", "Car il affecte la Haute-Ville et la Basse-Ville", "Car il crée deux types d'emplois"], 
+          correctIndex: 1, explanation: "Le tourisme a un DOUBLE effet: POSITIF (argent, mise en valeur) et NÉGATIF (usure, dégradation)." },
+        
+        { type: "🔍 Analyse", q: "La Place d'Armes était un lieu militaire. Aujourd'hui c'est un parc. Qu'est-ce qui a changé et qu'est-ce qui est resté pareil?", 
+          options: ["Tout a changé", "Rien n'a changé", "La fonction a changé, mais c'est resté un espace public ouvert", "Le nom a changé, mais la fonction est restée militaire"], 
+          correctIndex: 2, explanation: "CHANGEMENT: la fonction (militaire → parc). CONTINUITÉ: c'est toujours un espace public ouvert." },
+        
+        { type: "🗺️ Géographie", q: "Beijing, Athènes et Rome ont un point commun important. Lequel?", 
+          options: ["Elles sont toutes en Europe", "Elles sont toutes au bord de la mer", "Elles sont toutes des capitales avec un riche patrimoine historique", "Elles ont toutes été fondées au même siècle"], 
+          correctIndex: 2, explanation: "Beijing (Chine), Athènes (Grèce) et Rome (Italie) sont toutes des CAPITALES avec un patrimoine historique exceptionnel." },
+        
+        { type: "🗺️ Géographie", q: "Québec est la seule ville fortifiée en Amérique du Nord au nord du Mexique. Cela explique pourquoi:", 
+          options: ["Elle attire peu de touristes", "Elle a une valeur patrimoniale UNIQUE", "Elle n'est pas reconnue par l'UNESCO", "Elle n'a pas besoin de protection"], 
+          correctIndex: 1, explanation: "Être la SEULE ville fortifiée lui donne un caractère UNIQUE, un des 4 critères d'un site patrimonial." },
+        
+        { type: "🗺️ Géographie", q: "Le fleuve Saint-Laurent a joué un rôle important dans le patrimoine de Québec parce que:", 
+          options: ["Il sépare la Haute-Ville de la Basse-Ville", "Il protège la ville des tremblements de terre", "C'était la route commerciale principale, d'où le développement de la ville", "L'UNESCO l'a classé patrimoine naturel"], 
+          correctIndex: 2, explanation: "Le fleuve était la principale voie de COMMERCE et de TRANSPORT. C'est pour ça que Québec s'est développée là." },
+        
+        { type: "🗺️ Géographie", q: "Le Cap-Diamant est important pour Québec parce que:", 
+          options: ["On y trouve des diamants", "C'est le seul endroit plat de la région", "C'est une position stratégique en hauteur qui a permis de défendre la ville", "L'UNESCO y a son siège social"], 
+          correctIndex: 2, explanation: "Le Cap-Diamant offrait une position STRATÉGIQUE en hauteur pour DÉFENDRE la ville." },
+        
+        { type: "🌍 UNESCO", q: "L'UNESCO ne fait PAS laquelle de ces actions?", 
+          options: ["Reconnaître les sites patrimoniaux importants", "Aider à protéger le patrimoine mondial", "Construire et gérer directement les sites patrimoniaux", "Créer une liste du patrimoine mondial"], 
+          correctIndex: 2, explanation: "L'UNESCO RECONNAÎT et AIDE à protéger, mais elle ne CONSTRUIT pas et ne GÈRE pas directement les sites." },
+        
+        { type: "🌍 UNESCO", q: "Que signifie le fait que Québec soit inscrite au patrimoine mondial de l'UNESCO?", 
+          options: ["Que seuls les Québécois peuvent la visiter", "Que l'UNESCO paie pour tous les travaux", "Que sa valeur patrimoniale est reconnue mondialement et qu'elle mérite protection", "Que la ville appartient à l'ONU"], 
+          correctIndex: 2, explanation: "L'inscription UNESCO signifie que la VALEUR PATRIMONIALE est reconnue à l'échelle MONDIALE." },
+        
+        { type: "🧠 Réflexion", q: "Un promoteur dit: \"Détruisons ce vieux bâtiment pour construire des logements modernes.\" Quel argument utiliserait quelqu'un en faveur de la CONSERVATION?", 
+          options: ["Les logements modernes sont plus beaux", "La construction créera des emplois", "Ce bâtiment représente notre histoire et notre identité", "Les vieux bâtiments coûtent trop cher"], 
+          correctIndex: 2, explanation: "L'argument de CONSERVATION est que le patrimoine représente notre HISTOIRE et notre IDENTITÉ." },
+        
+        { type: "🧠 Réflexion", q: "Pourquoi est-il important de connaître la fonction d'ORIGINE d'un bâtiment patrimonial?", 
+          options: ["Pour savoir combien il coûte", "Pour le démolir correctement", "Pour comprendre son histoire et les changements qu'il a subis", "Pour attirer plus de touristes"], 
+          correctIndex: 2, explanation: "Connaître la fonction d'origine permet de comprendre l'HISTOIRE du lieu et de voir les CHANGEMENTS ou la CONTINUITÉ." },
+        
+        { type: "🧠 Réflexion", q: "Si on repeint un vieux bâtiment avec une couleur moderne flashy, est-ce de la restauration?", 
+          options: ["Oui, car on améliore le bâtiment", "Oui, car on utilise de la peinture", "Non, car c'est trop cher", "Non, car la restauration vise à rapprocher de l'état d'origine"], 
+          correctIndex: 3, explanation: "La RESTAURATION vise à remettre proche de l'état D'ORIGINE. Une couleur moderne ne respecte pas l'apparence originale." },
+        
+        { type: "🧠 Réflexion", q: "La Maison Jacquet est devenue un restaurant. Est-ce que ça aide ou nuit à sa conservation?", 
+          options: ["Ça nuit, car un restaurant attire trop de monde", "Ça ne change rien", "Ça aide, car le restaurant génère des revenus pour entretenir le bâtiment", "Ça nuit, car la nourriture abîme les murs"], 
+          correctIndex: 2, explanation: "Donner une nouvelle FONCTION génère des REVENUS qui permettent d'ENTRETENIR le bâtiment." },
+        
+        { type: "🧠 Réflexion", q: "Un site peut-il être à la fois patrimoine culturel ET naturel?", 
+          options: ["Non, c'est toujours l'un ou l'autre", "Non, l'UNESCO interdit cela", "Oui, si des constructions humaines s'intègrent à un paysage naturel exceptionnel", "Oui, mais seulement au Canada"], 
+          correctIndex: 2, explanation: "Certains sites sont MIXTES: ils combinent des éléments NATURELS avec des constructions HUMAINES intégrées." },
+        
+        { type: "⚡ Difficile", q: "Quelle affirmation est FAUSSE concernant les remparts de Québec?", 
+          options: ["Ils séparent la Haute-Ville et la Basse-Ville", "Ils ont été construits par l'UNESCO", "Ils ont une fonction militaire d'origine", "Ils font partie du patrimoine mondial"], 
+          correctIndex: 1, explanation: "Les remparts ont été construits par les Français et les Britanniques, PAS par l'UNESCO!" },
+        
+        { type: "⚡ Difficile", q: "Lequel de ces énoncés décrit le mieux le concept de patrimoine?", 
+          options: ["Tout ce qui est vieux", "Les bâtiments appartenant au gouvernement", "Un héritage du passé qui mérite d'être conservé pour les générations futures", "Les sites touristiques populaires"], 
+          correctIndex: 2, explanation: "Le patrimoine n'est pas TOUT ce qui est vieux. C'est un HÉRITAGE qui a une VALEUR et qui mérite d'être TRANSMIS." },
+        
+        { type: "⚡ Difficile", q: "Une guerre détruit un monument historique. Cette menace est:", 
+          options: ["Naturelle, car la destruction est inévitable", "Ni humaine ni naturelle", "Humaine, car la guerre est causée par les humains", "Naturelle, car les bombes tombent du ciel"], 
+          correctIndex: 2, explanation: "La GUERRE est une action HUMAINE. C'est une menace HUMAINE au patrimoine." },
+        
+        { type: "⚡ Difficile", q: "Le manque d'entretien d'un bâtiment patrimonial est une menace:", 
+          options: ["Naturelle", "Humaine", "Ni l'un ni l'autre", "Les deux à la fois"], 
+          correctIndex: 1, explanation: "Le MANQUE D'ENTRETIEN est une responsabilité HUMAINE. C'est le choix de ne pas agir qui cause la détérioration." }
+    ];
+    
+    let currentQuestions = [];
+    let currentQuestion = 0;
+    let correctAnswers = 0;
+    let incorrectAnswers = 0;
+    let userAnswers = [];
+    let answered = false;
+    let history = [];
+    
+    // Fonction pour mélanger un tableau (Fisher-Yates)
+    function shuffle(array) {
+        const arr = [...array];
+        for (let i = arr.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+    }
+    
+    // Préparer les questions avec options mélangées
+    function prepareQuestions() {
+        // Mélanger l'ordre des questions
+        const shuffledQuestions = shuffle(questionBank);
+        
+        // Pour chaque question, mélanger les options et garder trace de la bonne réponse
+        currentQuestions = shuffledQuestions.map(q => {
+            const correctAnswer = q.options[q.correctIndex];
+            const shuffledOptions = shuffle(q.options);
+            const newCorrectIndex = shuffledOptions.indexOf(correctAnswer);
+            
+            return {
+                type: q.type,
+                q: q.q,
+                options: shuffledOptions,
+                correctIndex: newCorrectIndex,
+                correctAnswer: correctAnswer,
+                explanation: q.explanation
+            };
+        });
+    }
+    
+    function loadHistory() {
+        const saved = localStorage.getItem('quizPatrimoineDifficileHistoryV2');
+        if (saved) {
+            history = JSON.parse(saved);
+            updateHistoryDisplay();
+        }
+    }
+    
+    function saveHistory() {
+        localStorage.setItem('quizPatrimoineDifficileHistoryV2', JSON.stringify(history));
+    }
+    
+    function updateHistoryDisplay() {
+        const section = document.getElementById('historySection');
+        const list = document.getElementById('historyList');
+        const stats = document.getElementById('historyStats');
+        
+        if (history.length === 0) {
+            section.style.display = 'none';
+            return;
+        }
+        
+        section.style.display = 'block';
+        
+        list.innerHTML = history.map((h, i) => {
+            const pct = Math.round((h.correct / 30) * 100);
+            let scoreClass = pct >= 70 ? 'good' : pct >= 60 ? 'medium' : 'bad';
+            return `<div class="history-item">
+                <span class="attempt-num">Essai ${i + 1}</span>
+                <span class="attempt-score ${scoreClass}">${h.correct}/30 (${pct}%)</span>
+            </div>`;
+        }).reverse().join('');
+        
+        const totalAttempts = history.length;
+        const avgScore = Math.round(history.reduce((sum, h) => sum + h.correct, 0) / totalAttempts);
+        const bestScore = Math.max(...history.map(h => h.correct));
+        
+        stats.innerHTML = `
+            <div class="stat-box"><div class="stat-number">${totalAttempts}</div><div class="stat-label">Essais</div></div>
+            <div class="stat-box"><div class="stat-number">${avgScore}/30</div><div class="stat-label">Moyenne</div></div>
+            <div class="stat-box"><div class="stat-number">${bestScore}/30</div><div class="stat-label">Meilleur</div></div>
+        `;
+    }
+    
+    function clearHistory() {
+        if (confirm('Effacer tout l\'historique?')) {
+            history = [];
+            saveHistory();
+            updateHistoryDisplay();
+        }
+    }
+    
+    function startQuiz() {
+        // Préparer de nouvelles questions mélangées à chaque début
+        prepareQuestions();
+        
+        currentQuestion = 0;
+        correctAnswers = 0;
+        incorrectAnswers = 0;
+        userAnswers = [];
+        document.getElementById('correctDisplay').textContent = '0';
+        document.getElementById('incorrectDisplay').textContent = '0';
+        
+        document.getElementById('startScreen').style.display = 'none';
+        document.getElementById('quizScreen').style.display = 'block';
+        showQuestion();
+    }
+    
+    function showQuestion() {
+        answered = false;
+        const q = currentQuestions[currentQuestion];
+        
+        document.getElementById('questionCounter').textContent = `Question ${currentQuestion + 1}/30`;
+        document.getElementById('progressFill').style.width = `${((currentQuestion) / 30) * 100}%`;
+        document.getElementById('questionType').textContent = q.type;
+        document.getElementById('questionNumber').textContent = `Question ${currentQuestion + 1}`;
+        document.getElementById('questionText').textContent = q.q;
+        
+        const optionsContainer = document.getElementById('optionsContainer');
+        optionsContainer.innerHTML = '';
+        
+        const letters = ['A', 'B', 'C', 'D'];
+        q.options.forEach((option, index) => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.innerHTML = `<span class="letter">${letters[index]}</span><span>${option}</span>`;
+            btn.onclick = () => selectAnswer(index);
+            optionsContainer.appendChild(btn);
+        });
+        
+        document.getElementById('feedback').className = 'feedback';
+        document.getElementById('feedback').textContent = '';
+        document.getElementById('nextBtn').style.display = 'none';
+    }
+    
+    function selectAnswer(selectedIndex) {
+        if (answered) return;
+        answered = true;
+        
+        const q = currentQuestions[currentQuestion];
+        const isCorrect = selectedIndex === q.correctIndex;
+        const letters = ['A', 'B', 'C', 'D'];
+        
+        userAnswers.push({
+            question: q.q,
+            type: q.type,
+            selectedIndex: selectedIndex,
+            selectedAnswer: q.options[selectedIndex],
+            correctIndex: q.correctIndex,
+            correctAnswer: q.correctAnswer,
+            isCorrect: isCorrect,
+            explanation: q.explanation
+        });
+        
+        if (isCorrect) {
+            correctAnswers++;
+            document.getElementById('correctDisplay').textContent = correctAnswers;
+        } else {
+            incorrectAnswers++;
+            document.getElementById('incorrectDisplay').textContent = incorrectAnswers;
+        }
+        
+        const options = document.querySelectorAll('.option-btn');
+        options.forEach((opt, i) => {
+            opt.classList.add('disabled');
+            if (i === q.correctIndex) opt.classList.add('correct');
+            else if (i === selectedIndex && !isCorrect) opt.classList.add('incorrect');
+        });
+        
+        const feedback = document.getElementById('feedback');
+        if (isCorrect) {
+            feedback.className = 'feedback correct';
+            feedback.innerHTML = `✅ <strong>Bonne réponse!</strong><br><br>${q.explanation}`;
+        } else {
+            feedback.className = 'feedback incorrect';
+            feedback.innerHTML = `❌ <strong>Incorrect.</strong> La bonne réponse était: <strong>${letters[q.correctIndex]}) ${q.correctAnswer}</strong><br><br>${q.explanation}`;
+        }
+        
+        const nextBtn = document.getElementById('nextBtn');
+        nextBtn.style.display = 'block';
+        nextBtn.textContent = currentQuestion < 29 ? 'Question suivante →' : 'Voir les résultats →';
+    }
+    
+    function nextQuestion() {
+        currentQuestion++;
+        if (currentQuestion < 30) showQuestion();
+        else showResults();
+    }
+    
+    function showResults() {
+        history.push({ correct: correctAnswers, incorrect: incorrectAnswers, date: new Date().toISOString() });
+        saveHistory();
+        
+        document.getElementById('quizScreen').style.display = 'none';
+        document.getElementById('resultsScreen').style.display = 'block';
+        
+        const percentage = Math.round((correctAnswers / 30) * 100);
+        document.getElementById('finalScore').textContent = `${correctAnswers}/30 (${percentage}%)`;
+        document.getElementById('correctCount').textContent = correctAnswers;
+        document.getElementById('incorrectCount').textContent = incorrectAnswers;
+        
+        let icon, message;
+        if (percentage >= 90) { icon = '🏆'; message = 'Exceptionnel! Tu as maîtrisé les questions difficiles!'; }
+        else if (percentage >= 80) { icon = '🌟'; message = 'Excellent! Tu comprends très bien la matière!'; }
+        else if (percentage >= 70) { icon = '👍'; message = 'Bien! Quelques concepts à revoir.'; }
+        else if (percentage >= 60) { icon = '📚'; message = 'Passable. Relis bien les explications.'; }
+        else { icon = '💪'; message = 'Ce quiz est difficile! Recommence pour t\'améliorer.'; }
+        
+        document.getElementById('resultsIcon').textContent = icon;
+        document.getElementById('resultsMessage').textContent = message;
+    }
+    
+    function showReview() {
+        document.getElementById('resultsScreen').style.display = 'none';
+        document.getElementById('reviewScreen').style.display = 'block';
+        
+        document.getElementById('reviewSummary').innerHTML = `
+            <div class="summary-item"><div class="summary-number green">${correctAnswers}</div><div>Bonnes réponses</div></div>
+            <div class="summary-item"><div class="summary-number red">${incorrectAnswers}</div><div>Erreurs</div></div>
+        `;
+        
+        const container = document.getElementById('reviewContainer');
+        container.innerHTML = '';
+        const letters = ['A', 'B', 'C', 'D'];
+        
+        userAnswers.forEach((ans, i) => {
+            const card = document.createElement('div');
+            card.className = `review-card ${ans.isCorrect ? 'correct' : 'incorrect'}`;
+            card.innerHTML = `
+                <div class="review-question">${i + 1}. [${ans.type}] ${ans.question}</div>
+                <div class="review-answer">
+                    ${ans.isCorrect ? '✅' : '❌'} Ta réponse: ${letters[ans.selectedIndex]}) ${ans.selectedAnswer}<br>
+                    <strong>Bonne réponse: ${letters[ans.correctIndex]}) ${ans.correctAnswer}</strong>
+                </div>
+                <div class="review-explanation">💡 ${ans.explanation}</div>
+            `;
+            container.appendChild(card);
+        });
+    }
+    
+    function hideReview() {
+        document.getElementById('reviewScreen').style.display = 'none';
+        document.getElementById('resultsScreen').style.display = 'block';
+    }
+    
+    function restartQuiz() {
+        startQuiz(); // Ceci va re-mélanger les questions et les options
+    }
+    
+    function goHome() {
+        document.getElementById('resultsScreen').style.display = 'none';
+        document.getElementById('startScreen').style.display = 'block';
+        updateHistoryDisplay();
+    }
+    
+    function showResetConfirm() { document.getElementById('resetModal').classList.add('active'); }
+    function hideResetConfirm() { document.getElementById('resetModal').classList.remove('active'); }
+    
+    function confirmReset() {
+        hideResetConfirm();
+        document.getElementById('quizScreen').style.display = 'none';
+        document.getElementById('resultsScreen').style.display = 'none';
+        document.getElementById('reviewScreen').style.display = 'none';
+        document.getElementById('startScreen').style.display = 'block';
+        updateHistoryDisplay();
+    }
+    
+    loadHistory();
+</script>
+```
+
+</body>
+</html>
